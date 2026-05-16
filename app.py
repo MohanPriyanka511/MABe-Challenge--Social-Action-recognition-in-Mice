@@ -7,7 +7,7 @@ Then open: http://localhost:5000
 
 Requires in the same folder:
     best_mabe_model.pt   (created by train.py)
-    mabe_scaler.pkl      (created by train.py)
+    feature_scaler.pkl      (created by train.py)
     templates/index.html (the frontend)
 """
 
