@@ -1,0 +1,1403 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>MABe — Mouse Behavior Recognition</title>
+    <style>
+      :root {
+        --bg: #0d0f18;
+        --sur: #161928;
+        --card: #1e2235;
+        --bdr: rgba(255, 255, 255, 0.07);
+        --txt: #e2e4f0;
+        --mut: #6b7299;
+        --acc: #6366f1;
+        --atk: #ef4444;
+        --inv: #3b82f6;
+        --mnt: #a855f7;
+        --oth: #6b7280;
+        --r: 12px;
+      }
+      * {
+        box-sizing: border-box;
+        margin: 0;
+        padding: 0;
+      }
+      html,
+      body {
+        height: 100%;
+        background: var(--bg);
+        color: var(--txt);
+        font-family:
+          system-ui,
+          -apple-system,
+          sans-serif;
+        font-size: 14px;
+      }
+      ::-webkit-scrollbar {
+        width: 5px;
+      }
+      ::-webkit-scrollbar-thumb {
+        background: var(--bdr);
+        border-radius: 9px;
+      }
+      .app {
+        display: grid;
+        grid-template-rows: 54px 1fr;
+        height: 100vh;
+        overflow: hidden;
+      }
+      header {
+        background: var(--sur);
+        border-bottom: 1px solid var(--bdr);
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 0 22px;
+        gap: 12px;
+      }
+      .logo {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        font-size: 15px;
+        font-weight: 700;
+        letter-spacing: -0.3px;
+      }
+      .logo-ic {
+        width: 30px;
+        height: 30px;
+        border-radius: 8px;
+        background: linear-gradient(135deg, #6366f1, #8b5cf6);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 17px;
+      }
+      .badge {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        background: var(--card);
+        border: 1px solid var(--bdr);
+        border-radius: 99px;
+        padding: 5px 14px;
+        font-size: 12px;
+        color: var(--mut);
+      }
+      .dot {
+        width: 7px;
+        height: 7px;
+        border-radius: 50%;
+        background: #374151;
+        flex-shrink: 0;
+        transition: background 0.3s;
+      }
+      .dot.ok {
+        background: #22c55e;
+        box-shadow: 0 0 8px #22c55e55;
+      }
+      .dot.err {
+        background: #ef4444;
+      }
+      .dot.spin {
+        background: #f59e0b;
+        animation: pulse 1s infinite;
+      }
+      @keyframes pulse {
+        0%,
+        100% {
+          opacity: 1;
+        }
+        50% {
+          opacity: 0.4;
+        }
+      }
+      main {
+        display: grid;
+        grid-template-columns: 1fr 330px;
+        overflow: hidden;
+      }
+      .left {
+        display: flex;
+        flex-direction: column;
+        gap: 14px;
+        padding: 18px;
+        overflow-y: auto;
+      }
+      .card {
+        background: var(--card);
+        border: 1px solid var(--bdr);
+        border-radius: var(--r);
+        padding: 16px;
+      }
+      .card-ttl {
+        font-size: 10px;
+        font-weight: 600;
+        color: var(--mut);
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        margin-bottom: 12px;
+      }
+      .tabs {
+        display: flex;
+        gap: 2px;
+        background: var(--sur);
+        border-radius: 9px;
+        padding: 3px;
+        margin-bottom: 14px;
+      }
+      .tab {
+        flex: 1;
+        padding: 7px;
+        border-radius: 7px;
+        text-align: center;
+        font-size: 13px;
+        font-weight: 500;
+        cursor: pointer;
+        color: var(--mut);
+        transition: all 0.15s;
+        border: none;
+        background: none;
+      }
+      .tab.on {
+        background: var(--card);
+        color: var(--txt);
+      }
+      .drop {
+        border: 2px dashed var(--bdr);
+        border-radius: 10px;
+        padding: 32px 20px;
+        text-align: center;
+        cursor: pointer;
+        transition:
+          border-color 0.2s,
+          background 0.2s;
+      }
+      .drop:hover,
+      .drop.drag {
+        border-color: var(--acc);
+        background: rgba(99, 102, 241, 0.05);
+      }
+      .drop input {
+        display: none;
+      }
+      .drop-ico {
+        font-size: 34px;
+        margin-bottom: 8px;
+      }
+      .drop-ttl {
+        font-size: 14px;
+        font-weight: 600;
+        margin-bottom: 3px;
+      }
+      .drop-sub {
+        font-size: 12px;
+        color: var(--mut);
+      }
+      .url-row {
+        display: flex;
+        gap: 8px;
+      }
+      .url-row input {
+        flex: 1;
+        background: var(--sur);
+        border: 1px solid var(--bdr);
+        border-radius: 9px;
+        padding: 9px 13px;
+        color: var(--txt);
+        font-size: 13px;
+        outline: none;
+      }
+      .url-row input:focus {
+        border-color: var(--acc);
+      }
+      .url-row input::placeholder {
+        color: var(--mut);
+      }
+      .btn {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        border: none;
+        border-radius: 9px;
+        padding: 9px 16px;
+        font-size: 13px;
+        font-weight: 600;
+        cursor: pointer;
+        transition: all 0.15s;
+        white-space: nowrap;
+      }
+      .btn-p {
+        background: var(--acc);
+        color: #fff;
+      }
+      .btn-p:hover {
+        background: #4f46e5;
+      }
+      .btn-p:disabled {
+        opacity: 0.35;
+        cursor: not-allowed;
+      }
+      .btn-s {
+        background: var(--card);
+        color: var(--txt);
+        border: 1px solid var(--bdr);
+      }
+      .btn-s:hover {
+        background: var(--sur);
+      }
+      .btn-d {
+        background: #7f1d1d;
+        color: #fca5a5;
+      }
+      .btn-d:hover {
+        background: #991b1b;
+      }
+      .btn-sm {
+        padding: 5px 11px;
+        font-size: 12px;
+        border-radius: 7px;
+      }
+      .finfo {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        background: var(--sur);
+        border-radius: 9px;
+        padding: 9px 13px;
+        margin-top: 9px;
+      }
+      .finfo-ico {
+        font-size: 22px;
+        flex-shrink: 0;
+      }
+      .finfo-det {
+        flex: 1;
+        overflow: hidden;
+      }
+      .finfo-name {
+        font-size: 13px;
+        font-weight: 500;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+      .finfo-meta {
+        font-size: 11px;
+        color: var(--mut);
+      }
+      .pbar {
+        height: 4px;
+        background: var(--sur);
+        border-radius: 99px;
+        overflow: hidden;
+        margin-bottom: 5px;
+      }
+      .pfill {
+        height: 100%;
+        background: linear-gradient(90deg, var(--acc), #8b5cf6);
+        border-radius: 99px;
+        transition: width 0.3s;
+      }
+      .plabel {
+        font-size: 11px;
+        color: var(--mut);
+        display: flex;
+        justify-content: space-between;
+      }
+      .alert {
+        border-radius: 9px;
+        padding: 9px 13px;
+        font-size: 12px;
+        margin-top: 9px;
+        line-height: 1.5;
+      }
+      .a-ok {
+        background: #052e16;
+        color: #86efac;
+        border: 1px solid #166534;
+      }
+      .a-err {
+        background: #450a0a;
+        color: #fca5a5;
+        border: 1px solid #7f1d1d;
+      }
+      .a-warn {
+        background: #451a03;
+        color: #fcd34d;
+        border: 1px solid #92400e;
+      }
+      .viewer {
+        position: relative;
+        background: #000;
+        border-radius: var(--r);
+        overflow: hidden;
+        border: 1px solid var(--bdr);
+        aspect-ratio: 16/9;
+      }
+      #vid {
+        width: 100%;
+        height: 100%;
+        object-fit: contain;
+        display: block;
+      }
+      #skel {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        pointer-events: none;
+      }
+      #badge {
+        position: absolute;
+        top: 12px;
+        left: 12px;
+        background: rgba(13, 15, 24, 0.85);
+        backdrop-filter: blur(12px);
+        border-radius: 11px;
+        padding: 9px 15px;
+        border: 1px solid rgba(255, 255, 255, 0.1);
+        min-width: 160px;
+        transition: border-color 0.3s;
+        display: none;
+      }
+      .bdg-lbl {
+        font-size: 19px;
+        font-weight: 800;
+        text-transform: capitalize;
+        letter-spacing: -0.4px;
+      }
+      .bdg-conf {
+        font-size: 11px;
+        color: var(--mut);
+        margin-top: 1px;
+      }
+      .bdg-icon {
+        font-size: 20px;
+        position: absolute;
+        top: 9px;
+        right: 12px;
+      }
+      #probs {
+        position: absolute;
+        bottom: 12px;
+        left: 12px;
+        background: rgba(13, 15, 24, 0.82);
+        backdrop-filter: blur(12px);
+        border-radius: 9px;
+        padding: 9px 13px;
+        border: 1px solid rgba(255, 255, 255, 0.07);
+        min-width: 195px;
+        display: none;
+      }
+      .pr {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        margin-bottom: 4px;
+        font-size: 11px;
+      }
+      .pr:last-child {
+        margin-bottom: 0;
+      }
+      .pr-n {
+        width: 88px;
+        color: #ccc;
+        text-transform: capitalize;
+      }
+      .pr-t {
+        flex: 1;
+        height: 5px;
+        background: rgba(255, 255, 255, 0.08);
+        border-radius: 3px;
+      }
+      .pr-f {
+        height: 100%;
+        border-radius: 3px;
+        transition: width 0.2s;
+      }
+      .pr-p {
+        width: 32px;
+        text-align: right;
+        color: var(--mut);
+        font-size: 10px;
+      }
+      #spd {
+        position: absolute;
+        top: 12px;
+        right: 12px;
+        background: rgba(13, 15, 24, 0.82);
+        backdrop-filter: blur(8px);
+        border-radius: 7px;
+        padding: 4px 10px;
+        font-size: 11px;
+        color: var(--mut);
+        border: 1px solid rgba(255, 255, 255, 0.07);
+        display: none;
+      }
+      #ov {
+        position: absolute;
+        inset: 0;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 12px;
+        font-size: 13px;
+        color: var(--mut);
+      }
+      #ov.h {
+        display: none;
+      }
+      .spin2 {
+        width: 34px;
+        height: 34px;
+        border: 3px solid rgba(255, 255, 255, 0.1);
+        border-top-color: var(--acc);
+        border-radius: 50%;
+        animation: sp 0.8s linear infinite;
+      }
+      @keyframes sp {
+        to {
+          transform: rotate(360deg);
+        }
+      }
+      .ctrls {
+        display: flex;
+        gap: 8px;
+        align-items: center;
+      }
+      #fcnt {
+        font-size: 12px;
+        color: var(--mut);
+        margin-left: auto;
+      }
+      .sidebar {
+        background: var(--sur);
+        border-left: 1px solid var(--bdr);
+        display: flex;
+        flex-direction: column;
+        overflow: hidden;
+      }
+      .sec {
+        padding: 14px 16px;
+        border-bottom: 1px solid var(--bdr);
+      }
+      .sec-ttl {
+        font-size: 10px;
+        font-weight: 600;
+        color: var(--mut);
+        letter-spacing: 0.1em;
+        text-transform: uppercase;
+        margin-bottom: 11px;
+      }
+      .beh {
+        display: flex;
+        align-items: center;
+        gap: 9px;
+        padding: 7px 9px;
+        border-radius: 9px;
+        margin-bottom: 5px;
+        border: 1px solid transparent;
+        transition: all 0.2s;
+      }
+      .beh.on {
+        border-color: rgba(255, 255, 255, 0.15);
+        background: rgba(255, 255, 255, 0.04);
+      }
+      .bdot {
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+        flex-shrink: 0;
+      }
+      .bcol {
+        flex: 1;
+        overflow: hidden;
+      }
+      .bname {
+        font-size: 12px;
+        font-weight: 600;
+        text-transform: capitalize;
+      }
+      .bdesc {
+        font-size: 10px;
+        color: var(--mut);
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+      .btrk {
+        height: 3px;
+        background: rgba(255, 255, 255, 0.06);
+        border-radius: 2px;
+        margin-top: 4px;
+      }
+      .bbar {
+        height: 100%;
+        border-radius: 2px;
+        transition: width 0.5s;
+      }
+      .bpct {
+        font-size: 13px;
+        font-weight: 700;
+        flex-shrink: 0;
+        min-width: 34px;
+        text-align: right;
+      }
+      #tl {
+        width: 100%;
+        height: 50px;
+        display: block;
+      }
+      .tl-leg {
+        display: flex;
+        justify-content: space-between;
+        font-size: 10px;
+        color: var(--mut);
+        margin-top: 2px;
+      }
+      .sg {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 7px;
+      }
+      .st {
+        background: var(--card);
+        border-radius: 9px;
+        padding: 9px 11px;
+      }
+      .sl {
+        font-size: 10px;
+        color: var(--mut);
+        margin-bottom: 2px;
+      }
+      .sv {
+        font-size: 18px;
+        font-weight: 700;
+      }
+      .log {
+        flex: 1;
+        overflow-y: auto;
+        padding: 9px 16px;
+      }
+      .le {
+        display: flex;
+        gap: 7px;
+        margin-bottom: 6px;
+        align-items: flex-start;
+        animation: fi 0.2s ease;
+      }
+      @keyframes fi {
+        from {
+          opacity: 0;
+          transform: translateY(3px);
+        }
+      }
+      .lt {
+        font-size: 10px;
+        color: var(--mut);
+        font-family: monospace;
+        padding-top: 2px;
+        flex-shrink: 0;
+      }
+      .lp {
+        border-radius: 4px;
+        padding: 1px 7px;
+        font-size: 10px;
+        font-weight: 700;
+        text-transform: capitalize;
+        flex-shrink: 0;
+      }
+      .lm {
+        font-size: 11px;
+        color: var(--mut);
+        line-height: 1.4;
+      }
+      .emp {
+        text-align: center;
+        padding: 30px 16px;
+        color: var(--mut);
+      }
+      .emp .big {
+        font-size: 40px;
+        margin-bottom: 8px;
+      }
+      @media (max-width: 860px) {
+        main {
+          grid-template-columns: 1fr;
+        }
+        .sidebar {
+          display: none;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="app">
+      <header>
+        <div class="logo">
+          <div class="logo-ic">🐭</div>
+          MABe — Mouse Behavior Recognition
+        </div>
+        <div style="display: flex; gap: 10px; align-items: center">
+          <div class="badge">
+            <div class="dot" id="mdot"></div>
+            <span id="mstat">Checking…</span>
+          </div>
+          <button class="btn btn-s btn-sm" onclick="loadModel()">
+            ↺ Load Model
+          </button>
+        </div>
+      </header>
+
+      <main>
+        <div class="left">
+          <!-- Upload card -->
+          <div class="card">
+            <div class="card-ttl">Upload Video</div>
+            <div class="tabs">
+              <button class="tab on" id="tab-local" onclick="tab('local')">
+                📁 From Laptop
+              </button>
+              <button class="tab" id="tab-url" onclick="tab('url')">
+                🔗 From URL
+              </button>
+            </div>
+
+            <div id="pl">
+              <div
+                class="drop"
+                id="dz"
+                onclick="document.getElementById('fi').click()"
+                ondragover="dov(event)"
+                ondragleave="dlv(event)"
+                ondrop="drp(event)"
+              >
+                <input
+                  type="file"
+                  id="fi"
+                  accept="video/*"
+                  onchange="fsel(event)"
+                />
+                <div class="drop-ico">🎬</div>
+                <div class="drop-ttl">Drop video here or click to browse</div>
+                <div class="drop-sub">MP4 · AVI · MOV · MKV — max 2 GB</div>
+              </div>
+            </div>
+
+            <div id="pu" style="display: none">
+              <div class="url-row">
+                <input
+                  id="ui"
+                  type="url"
+                  placeholder="https://example.com/mice.mp4"
+                />
+                <button class="btn btn-s" onclick="dlURL()">⬇ Fetch</button>
+              </div>
+              <div class="alert a-warn" style="margin-top: 9px">
+                Must be a direct <strong>.mp4 / .avi / .mov</strong> link — not
+                YouTube.
+              </div>
+            </div>
+
+            <div id="fi2" style="display: none">
+              <div class="finfo">
+                <div class="finfo-ico">🎞️</div>
+                <div class="finfo-det">
+                  <div class="finfo-name" id="fn">—</div>
+                  <div class="finfo-meta" id="fm">—</div>
+                </div>
+                <button class="btn btn-s btn-sm" onclick="clrVid()">✕</button>
+              </div>
+            </div>
+
+            <div id="uprog" style="display: none; margin-top: 9px">
+              <div class="pbar">
+                <div class="pfill" id="upf" style="width: 0%"></div>
+              </div>
+              <div class="plabel">
+                <span id="uplbl">Uploading…</span><span id="uppct">0%</span>
+              </div>
+            </div>
+
+            <div id="ualert"></div>
+
+            <div style="margin-top: 13px; display: flex; gap: 8px">
+              <button
+                class="btn btn-p"
+                id="ba"
+                onclick="analyze()"
+                disabled
+                style="flex: 1"
+              >
+                ▶ Analyze Video
+              </button>
+              <button class="btn btn-d" id="bs" onclick="stop()" disabled>
+                ■ Stop
+              </button>
+            </div>
+          </div>
+
+          <!-- Progress card -->
+          <div class="card" id="pc" style="display: none">
+            <div class="card-ttl">Processing</div>
+            <div class="pbar">
+              <div class="pfill" id="ppf" style="width: 0%"></div>
+            </div>
+            <div class="plabel">
+              <span id="pplbl">Starting…</span><span id="pppct">0%</span>
+            </div>
+          </div>
+
+          <!-- Viewer -->
+          <div class="viewer">
+            <video id="vid" muted loop playsinline></video>
+            <canvas id="skel"></canvas>
+            <div id="badge">
+              <div class="bdg-lbl" id="blbl">—</div>
+              <div class="bdg-conf" id="bconf">Waiting…</div>
+              <div class="bdg-icon" id="bico"></div>
+            </div>
+            <div id="probs">
+              <div class="pr">
+                <span class="pr-n">⚔️ attack</span>
+                <div class="pr-t">
+                  <div
+                    class="pr-f"
+                    id="pf-a"
+                    style="width: 0%; background: #ef4444"
+                  ></div>
+                </div>
+                <span class="pr-p" id="pp-a">0%</span>
+              </div>
+              <div class="pr">
+                <span class="pr-n">🔍 investigation</span>
+                <div class="pr-t">
+                  <div
+                    class="pr-f"
+                    id="pf-i"
+                    style="width: 0%; background: #3b82f6"
+                  ></div>
+                </div>
+                <span class="pr-p" id="pp-i">0%</span>
+              </div>
+              <div class="pr">
+                <span class="pr-n">🐭 mount</span>
+                <div class="pr-t">
+                  <div
+                    class="pr-f"
+                    id="pf-m"
+                    style="width: 0%; background: #a855f7"
+                  ></div>
+                </div>
+                <span class="pr-p" id="pp-m">0%</span>
+              </div>
+              <div class="pr">
+                <span class="pr-n">💤 other</span>
+                <div class="pr-t">
+                  <div
+                    class="pr-f"
+                    id="pf-o"
+                    style="width: 0%; background: #6b7280"
+                  ></div>
+                </div>
+                <span class="pr-p" id="pp-o">0%</span>
+              </div>
+            </div>
+            <div id="spd" style="display: none">
+              ⚡ <span id="spv">0</span> fps
+            </div>
+            <div id="ov">
+              <div style="font-size: 46px">🐭</div>
+              <div style="font-size: 14px; font-weight: 600; color: var(--txt)">
+                Upload a mice video to begin
+              </div>
+              <div>The model classifies mouse behaviors frame by frame</div>
+            </div>
+          </div>
+
+          <div class="ctrls" id="cc" style="display: none">
+            <span id="fcnt">0 frames analyzed</span>
+          </div>
+        </div>
+
+        <!-- SIDEBAR -->
+        <div class="sidebar">
+          <div class="sec">
+            <div class="sec-ttl">Behavior distribution</div>
+            <div id="beh-attack" class="beh">
+              <div class="bdot" style="background: #ef4444"></div>
+              <div class="bcol">
+                <div class="bname">⚔️ Attack</div>
+                <div class="bdesc">Aggressive physical contact</div>
+                <div class="btrk">
+                  <div
+                    class="bbar"
+                    id="bb-attack"
+                    style="width: 0%; background: #ef4444"
+                  ></div>
+                </div>
+              </div>
+              <div class="bpct" id="bp-attack">0%</div>
+            </div>
+            <div id="beh-investigation" class="beh">
+              <div class="bdot" style="background: #3b82f6"></div>
+              <div class="bcol">
+                <div class="bname">🔍 Investigation</div>
+                <div class="bdesc">Sniffing / approaching</div>
+                <div class="btrk">
+                  <div
+                    class="bbar"
+                    id="bb-investigation"
+                    style="width: 0%; background: #3b82f6"
+                  ></div>
+                </div>
+              </div>
+              <div class="bpct" id="bp-investigation">0%</div>
+            </div>
+            <div id="beh-mount" class="beh">
+              <div class="bdot" style="background: #a855f7"></div>
+              <div class="bcol">
+                <div class="bname">🐭 Mount</div>
+                <div class="bdesc">One mouse on top of other</div>
+                <div class="btrk">
+                  <div
+                    class="bbar"
+                    id="bb-mount"
+                    style="width: 0%; background: #a855f7"
+                  ></div>
+                </div>
+              </div>
+              <div class="bpct" id="bp-mount">0%</div>
+            </div>
+            <div id="beh-other" class="beh">
+              <div class="bdot" style="background: #6b7280"></div>
+              <div class="bcol">
+                <div class="bname">💤 Other</div>
+                <div class="bdesc">Resting, grooming, neutral</div>
+                <div class="btrk">
+                  <div
+                    class="bbar"
+                    id="bb-other"
+                    style="width: 0%; background: #6b7280"
+                  ></div>
+                </div>
+              </div>
+              <div class="bpct" id="bp-other">0%</div>
+            </div>
+          </div>
+
+          <div class="sec" style="padding-bottom: 9px">
+            <div class="sec-ttl">Timeline</div>
+            <canvas id="tl"></canvas>
+            <div class="tl-leg"><span>← older</span><span>now →</span></div>
+          </div>
+
+          <div class="sec">
+            <div class="sec-ttl">Stats</div>
+            <div class="sg">
+              <div class="st">
+                <div class="sl">Frames</div>
+                <div class="sv" id="sf">0</div>
+              </div>
+              <div class="st">
+                <div class="sl">Avg confidence</div>
+                <div class="sv" id="sc2">—</div>
+              </div>
+              <div class="st">
+                <div class="sl">Current</div>
+                <div
+                  class="sv"
+                  id="sc3"
+                  style="font-size: 12px; text-transform: capitalize"
+                >
+                  —
+                </div>
+              </div>
+              <div class="st">
+                <div class="sl">Speed</div>
+                <div class="sv" id="sc4">—</div>
+              </div>
+            </div>
+          </div>
+
+          <div
+            style="padding: 10px 16px 4px; border-bottom: 1px solid var(--bdr)"
+          >
+            <div class="sec-ttl" style="margin-bottom: 0">Event log</div>
+          </div>
+          <div class="log" id="log">
+            <div class="emp">
+              <div class="big">📋</div>
+              <p>Behavior changes<br />appear here</p>
+            </div>
+          </div>
+        </div>
+      </main>
+    </div>
+
+    <script>
+      const API = "http://localhost:5000";
+      const V = ["attack", "investigation", "mount", "other"];
+      const C = {
+        attack: "#ef4444",
+        investigation: "#3b82f6",
+        mount: "#a855f7",
+        other: "#6b7280",
+      };
+      const IC = {
+        attack: "⚔️",
+        investigation: "🔍",
+        mount: "🐭",
+        other: "💤",
+      };
+      const SK = [
+        [0, 1],
+        [0, 2],
+        [0, 3],
+        [3, 4],
+        [3, 5],
+        [3, 6],
+      ];
+      const PK = { attack: "a", investigation: "i", mount: "m", other: "o" };
+
+      let vpath = null,
+        jobId = null,
+        es = null;
+      let tl = [],
+        totC = 0,
+        totF = 0,
+        lastL = null,
+        lastLog = null;
+
+      // ── Init ──────────────────────────────────────────────────────
+      window.onload = async () => {
+        try {
+          const d = await (await fetch(`${API}/api/status`)).json();
+          setBadge(d.ready, d.ready ? d.msg : "Not loaded — click Load Model");
+        } catch {
+          setBadge(false, "Server offline — run app.py first");
+        }
+      };
+
+      async function loadModel() {
+        setBadge(null, "Loading…");
+        try {
+          const d = await (
+            await fetch(`${API}/api/load`, { method: "POST" })
+          ).json();
+          setBadge(d.ok, d.msg);
+        } catch {
+          setBadge(false, "Cannot reach server");
+        }
+      }
+
+      function setBadge(ok, msg) {
+        document.getElementById("mdot").className =
+          "dot " + (ok === null ? "spin" : ok ? "ok" : "err");
+        document.getElementById("mstat").textContent = msg;
+      }
+
+      // ── Tabs ──────────────────────────────────────────────────────
+      function tab(t) {
+        document.getElementById("pl").style.display =
+          t === "local" ? "" : "none";
+        document.getElementById("pu").style.display = t === "url" ? "" : "none";
+        document
+          .getElementById("tab-local")
+          .classList.toggle("on", t === "local");
+        document.getElementById("tab-url").classList.toggle("on", t === "url");
+      }
+
+      // ── Drag/drop ─────────────────────────────────────────────────
+      function dov(e) {
+        e.preventDefault();
+        document.getElementById("dz").classList.add("drag");
+      }
+      function dlv() {
+        document.getElementById("dz").classList.remove("drag");
+      }
+      function drp(e) {
+        e.preventDefault();
+        dlv();
+        const f = e.dataTransfer.files[0];
+        if (f) upload(f);
+      }
+      function fsel(e) {
+        const f = e.target.files[0];
+        if (f) upload(f);
+      }
+
+      // ── Upload local file ─────────────────────────────────────────
+      function upload(file) {
+        // Preview locally
+        document.getElementById("vid").src = URL.createObjectURL(file);
+        document.getElementById("vid").load();
+
+        showUpProg(true);
+        const fd = new FormData();
+        fd.append("video", file);
+        const xhr = new XMLHttpRequest();
+        xhr.upload.onprogress = (e) => {
+          if (e.lengthComputable) {
+            const p = Math.round((e.loaded / e.total) * 100);
+            setUpProg(p, `Uploading… ${fmtB(e.loaded)}/${fmtB(e.total)}`);
+          }
+        };
+        xhr.onload = () => {
+          showUpProg(false);
+          const d = JSON.parse(xhr.responseText);
+          if (d.ok) {
+            vpath = d.path;
+            showFInfo(d.name, d.info);
+            setAlert(
+              "ok",
+              `✓ Ready — ${d.info.dur}s · ${d.info.w}×${d.info.h} · ${d.info.fps.toFixed(0)}fps`,
+            );
+            document.getElementById("ba").disabled = false;
+          } else setAlert("err", d.msg);
+        };
+        xhr.onerror = () => {
+          showUpProg(false);
+          setAlert("err", "Upload failed");
+        };
+        xhr.open("POST", `${API}/api/upload`);
+        xhr.send(fd);
+      }
+
+      // ── URL download ──────────────────────────────────────────────
+      async function dlURL() {
+        const url = document.getElementById("ui").value.trim();
+        if (!url) {
+          setAlert("err", "Enter a URL");
+          return;
+        }
+        showUpProg(true);
+        setUpProg(10, "Downloading…");
+        setAlert("", "");
+        try {
+          const d = await (
+            await fetch(`${API}/api/url`, {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ url }),
+            })
+          ).json();
+          showUpProg(false);
+          if (d.ok) {
+            vpath = d.path;
+            document.getElementById("vid").src = url;
+            document.getElementById("vid").load();
+            showFInfo(d.name, d.info);
+            setAlert("ok", `✓ Downloaded — ${d.info.dur}s`);
+            document.getElementById("ba").disabled = false;
+          } else setAlert("err", d.msg);
+        } catch (e) {
+          showUpProg(false);
+          setAlert("err", "Failed: " + e.message);
+        }
+      }
+
+      // ── Analyze ───────────────────────────────────────────────────
+      async function analyze() {
+        if (!vpath) return;
+        // Reset
+        tl = [];
+        totC = 0;
+        totF = 0;
+        lastL = null;
+        lastLog = null;
+        document.getElementById("log").innerHTML = "";
+        V.forEach((v) => {
+          setDist(v, 0);
+          document.getElementById(`pf-${PK[v]}`).style.width = "0%";
+          document.getElementById(`pp-${PK[v]}`).textContent = "0%";
+        });
+        drawTL();
+
+        document.getElementById("ba").disabled = true;
+        document.getElementById("bs").disabled = false;
+        document.getElementById("pc").style.display = "";
+        document.getElementById("cc").style.display = "";
+        document.getElementById("badge").style.display = "";
+        document.getElementById("probs").style.display = "";
+        document.getElementById("spd").style.display = "";
+        setOv("spin", "Buffering first 8 frames…");
+
+        const d = await (
+          await fetch(`${API}/api/start`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ path: vpath }),
+          })
+        ).json();
+        if (!d.ok) {
+          setAlert("err", d.msg);
+          return;
+        }
+
+        jobId = d.job_id;
+        es = new EventSource(`${API}/api/stream/${jobId}`);
+        es.onmessage = (e) => handle(JSON.parse(e.data));
+        es.onerror = () => es.close();
+      }
+
+      function handle(d) {
+        if (d.type === "pred") {
+          document.getElementById("ov").classList.add("h");
+          const c = C[d.label];
+
+          // Badge
+          document.getElementById("blbl").textContent = d.label;
+          document.getElementById("blbl").style.color = c;
+          document.getElementById("bconf").textContent =
+            `${d.conf}% confidence`;
+          document.getElementById("bico").textContent = IC[d.label];
+          document.getElementById("badge").style.borderColor = c + "55";
+
+          // Prob bars
+          const pm = {
+            attack: "a",
+            investigation: "i",
+            mount: "m",
+            other: "o",
+          };
+          V.forEach((v) => {
+            document.getElementById(`pf-${pm[v]}`).style.width =
+              d.probs[v] + "%";
+            document.getElementById(`pp-${pm[v]}`).textContent =
+              Math.round(d.probs[v]) + "%";
+          });
+
+          // Sidebar
+          V.forEach((v) => {
+            setDist(v, d.dist[v] || 0);
+            document
+              .getElementById("beh-" + v)
+              .classList.toggle("on", v === d.label);
+          });
+
+          // Stats
+          totF++;
+          totC += d.conf;
+          document.getElementById("sf").textContent = d.proc;
+          document.getElementById("sc2").textContent =
+            Math.round(totC / totF) + "%";
+          document.getElementById("sc3").textContent = d.label;
+          document.getElementById("sc3").style.color = c;
+          document.getElementById("sc4").textContent = d.fps + " fps";
+          document.getElementById("spv").textContent = d.fps;
+          document.getElementById("fcnt").textContent =
+            `${d.proc} frames analyzed`;
+
+          // Progress
+          document.getElementById("ppf").style.width = d.pct + "%";
+          document.getElementById("pppct").textContent =
+            Math.round(d.pct) + "%";
+          document.getElementById("pplbl").textContent = `Frame ${d.frame}`;
+
+          // Skeleton
+          if (d.skel) drawSkel(d.skel);
+
+          // Timeline
+          tl.push(d.label);
+          if (tl.length > 300) tl.shift();
+          drawTL();
+
+          // Log on change
+          if (d.changed && d.label !== lastLog) {
+            addLog(d.label, d.conf);
+            lastLog = d.label;
+          }
+        } else if (d.type === "done") {
+          setOv(null);
+          document.getElementById("ppf").style.width = "100%";
+          document.getElementById("pppct").textContent = "100%";
+          document.getElementById("pplbl").textContent = "✓ Complete";
+          document.getElementById("bs").disabled = true;
+          document.getElementById("ba").disabled = false;
+          addLog("system", 0, `✓ Done — ${d.proc} frames`);
+          if (es) es.close();
+        } else if (d.type === "error") {
+          setOv("err", d.msg);
+          document.getElementById("bs").disabled = true;
+          document.getElementById("ba").disabled = false;
+          addLog("system", 0, "⚠ " + d.msg);
+          if (es) es.close();
+        } else if (d.type === "cancelled") {
+          setOv(null);
+          document.getElementById("bs").disabled = true;
+          document.getElementById("ba").disabled = false;
+          if (es) es.close();
+        }
+      }
+
+      async function stop() {
+        if (jobId)
+          await fetch(`${API}/api/cancel/${jobId}`, { method: "POST" });
+        if (es) es.close();
+        document.getElementById("bs").disabled = true;
+        document.getElementById("ba").disabled = false;
+      }
+
+      // ── Skeleton ──────────────────────────────────────────────────
+      const MC = ["#f97316", "#a855f7"];
+      function drawSkel(sk) {
+        const cv = document.getElementById("skel");
+        const vw = document.getElementById("viewer") || cv.parentElement;
+        cv.width = vw.clientWidth;
+        cv.height = vw.clientHeight;
+        const ctx = cv.getContext("2d");
+        ctx.clearRect(0, 0, cv.width, cv.height);
+        const vid = document.getElementById("vid");
+        const vvw = vid.videoWidth || cv.width;
+        const vvh = vid.videoHeight || cv.height;
+        const sc = Math.min(cv.width / vvw, cv.height / vvh);
+        const ox = (cv.width - vvw * sc) / 2;
+        const oy = (cv.height - vvh * sc) / 2;
+        const tx = (nx) => nx * vvw * sc + ox;
+        const ty = (ny) => ny * vvh * sc + oy;
+
+        sk.forEach((m, mi) => {
+          const col = MC[mi];
+          ctx.strokeStyle = col;
+          ctx.lineWidth = 2;
+          ctx.globalAlpha = 0.7;
+          SK.forEach(([a, b]) => {
+            if (!m[a] || !m[b]) return;
+            ctx.beginPath();
+            ctx.moveTo(tx(m[a].x), ty(m[a].y));
+            ctx.lineTo(tx(m[b].x), ty(m[b].y));
+            ctx.stroke();
+          });
+          ctx.globalAlpha = 1;
+          m.forEach((pt, bi) => {
+            ctx.beginPath();
+            ctx.arc(tx(pt.x), ty(pt.y), bi === 0 ? 5 : 3, 0, Math.PI * 2);
+            ctx.fillStyle = bi === 0 ? "#fff" : col;
+            ctx.strokeStyle = col;
+            ctx.lineWidth = 1.5;
+            ctx.fill();
+            ctx.stroke();
+          });
+          if (m[0]) {
+            ctx.fillStyle = col;
+            ctx.font = "bold 11px system-ui";
+            ctx.globalAlpha = 0.9;
+            ctx.fillText(
+              mi === 0 ? "Resident" : "Intruder",
+              tx(m[0].x) + 7,
+              ty(m[0].y) - 5,
+            );
+          }
+        });
+        ctx.globalAlpha = 1;
+      }
+
+      // ── Timeline ──────────────────────────────────────────────────
+      function drawTL() {
+        const cv = document.getElementById("tl");
+        cv.width = cv.parentElement.clientWidth - 32 || 260;
+        cv.height = 50;
+        const ctx = cv.getContext("2d");
+        ctx.clearRect(0, 0, cv.width, cv.height);
+        const n = Math.max(tl.length, 1);
+        const bw = cv.width / n;
+        tl.forEach((l, i) => {
+          ctx.fillStyle = C[l] + "cc";
+          ctx.fillRect(i * bw, 6, Math.max(bw, 1), 38);
+        });
+      }
+
+      // ── Helpers ───────────────────────────────────────────────────
+      function setDist(v, pct) {
+        document.getElementById("bb-" + v).style.width =
+          Math.min(pct, 100) + "%";
+        document.getElementById("bp-" + v).textContent = Math.round(pct) + "%";
+      }
+
+      function setOv(type, msg) {
+        const el = document.getElementById("ov");
+        if (!type) {
+          el.classList.add("h");
+          return;
+        }
+        el.classList.remove("h");
+        if (type === "spin")
+          el.innerHTML = `<div class="spin2"></div><div>${msg || ""}</div>`;
+        else
+          el.innerHTML = `<div style="font-size:30px">⚠️</div><div style="color:#fca5a5">${msg}</div>`;
+      }
+
+      function showFInfo(name, info) {
+        document.getElementById("fi2").style.display = "";
+        document.getElementById("fn").textContent = name;
+        document.getElementById("fm").textContent =
+          `${info.dur}s · ${info.w}×${info.h} · ${(info.fps || 0).toFixed(0)}fps · ${(info.frames || 0).toLocaleString()} frames`;
+      }
+
+      function clrVid() {
+        vpath = null;
+        document.getElementById("vid").src = "";
+        document.getElementById("fi2").style.display = "none";
+        document.getElementById("ba").disabled = true;
+        document.getElementById("ualert").innerHTML = "";
+        document.getElementById("fi").value = "";
+        document.getElementById("ov").classList.remove("h");
+        document.getElementById("ov").innerHTML =
+          '<div style="font-size:46px">🐭</div><div style="font-size:14px;font-weight:600">Upload a mice video to begin</div><div>The model classifies mouse behaviors frame by frame</div>';
+        document
+          .getElementById("skel")
+          .getContext("2d")
+          .clearRect(0, 0, 9999, 9999);
+      }
+
+      function showUpProg(s) {
+        document.getElementById("uprog").style.display = s ? "" : "none";
+      }
+      function setUpProg(p, l) {
+        document.getElementById("upf").style.width = p + "%";
+        document.getElementById("uppct").textContent = p + "%";
+        document.getElementById("uplbl").textContent = l;
+      }
+
+      function setAlert(t, m) {
+        const el = document.getElementById("ualert");
+        if (!m) {
+          el.innerHTML = "";
+          return;
+        }
+        const c = { ok: "a-ok", err: "a-err", warn: "a-warn" }[t] || "a-warn";
+        el.innerHTML = `<div class="alert ${c}">${m}</div>`;
+      }
+
+      function addLog(label, conf, custom) {
+        const log = document.getElementById("log");
+        const emp = log.querySelector(".emp");
+        if (emp) emp.remove();
+        const t = new Date().toLocaleTimeString("en", {
+          hour12: false,
+          hour: "2-digit",
+          minute: "2-digit",
+          second: "2-digit",
+        });
+        const col = C[label] || "#6b7280";
+        const msg =
+          custom || `${IC[label] || ""} ${label} — ${conf}% confidence`;
+        const el = document.createElement("div");
+        el.className = "le";
+        el.innerHTML = `<span class="lt">${t}</span><span class="lp" style="background:${col}22;color:${col}">${label}</span><span class="lm">${msg}</span>`;
+        log.prepend(el);
+        while (log.children.length > 100) log.removeChild(log.lastChild);
+      }
+
+      function fmtB(b) {
+        if (b < 1048576) return (b / 1024).toFixed(1) + "KB";
+        return (b / 1048576).toFixed(1) + "MB";
+      }
+    </script>
+  </body>
+</html>
